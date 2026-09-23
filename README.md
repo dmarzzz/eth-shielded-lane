@@ -10,7 +10,7 @@ This repository is a live research dossier for an active protocol design. The RE
 | **Origin** | 2026-09-17 hot take: "add zcash style private transfers which are included end of block FOCIL style with some fancy UTXO state and proof aggregation thing that doesn't require all nodes to sync the state." |
 | **Maintainer** | [@dmarzzz](https://github.com/dmarzzz) · [@DistributedMarz](https://x.com/DistributedMarz) |
 | **Repo** | https://github.com/dmarzzz/eth-shielded-lane |
-| **Last dossier update** | 2026-09-19 |
+| **Last dossier update** | 2026-09-20 |
 | **Target** | Post-Hegotá (2027+), delivered as a sequence of EIPs ([ADR-0012](docs/decisions/ADR-0012-one-design-many-eips.md)). Stage 0 rides on FOCIL and frame transactions, both scheduled for Hegotá. |
 | **License** | CC BY 4.0 |
 
@@ -146,6 +146,7 @@ Each decision has an ADR under [`docs/decisions/`](docs/decisions/) with context
 | [0010](docs/decisions/ADR-0010-per-op-validity.md) | Validity is per op; a lane cannot be invalid; inclusion is checked by hash | One user with one note could make every block invalid under the old rules; this also takes SNARK verification off the attestation path |
 | [0011](docs/decisions/ADR-0011-deferred-lane-root-and-state-domain.md) | Lane root verified one slot late; shielded state is its own domain committed in the beacon state | Makes "the lane survives a withheld payload" true, using the same deferral ePBS applies to payloads |
 | [0012](docs/decisions/ADR-0012-one-design-many-eips.md) | One design, delivered as a sequence of EIPs (pool on frames, IL gas carve-out, mailboxes and state domain, the lane, v2) | The fork declined the one-EIP version of a smaller idea; each stage is useful alone and stage 0 needs nothing new |
+| [0013](docs/decisions/ADR-0013-ride-the-zcash-stack.md) | **Proposed, not yet applied to the spec.** The pool is unmodified Orchard (Halo2 over Pasta, upstream or Zakura Common crates); deposits become Shield ops funded by vault receipts | The lane verifies natively, so nothing forces BN254; reuses audited Zcash code with no ceremony and inherits the Tachyon roadmap for v2. Costs the contract-pool stage 0 and about 9 KB per op |
 
 ## 5. Open questions
 
@@ -153,7 +154,7 @@ Status values: `open`, `researching`, `answered`, `deferred`. An answered questi
 
 | ID | Question | Status | What resolves it |
 |---|---|---|---|
-| OQ-1 | Which recursive proof system for v2? Tachyon's Ragu is Halo/IPA over Pasta; the EVM only has BN254 pairing precompiles. Candidates: PCD on the bn254/grumpkin cycle with a Groth16 wrap; hash-based recursion (WHIR/STIR) with native client verification; a new precompile. | open | Benchmarks of one aggregate over ~1k txs inside a builder window; Ragu benchmarks when published |
+| OQ-1 | Which recursive proof system for v2? Tachyon's Ragu is Halo/IPA over Pasta; the EVM has BN254 and, since Pectra, BLS12-381 precompiles (EIP-2537), and nothing for Pasta. The lane verifies natively, so the EVM is not the constraint ([ADR-0013](docs/decisions/ADR-0013-ride-the-zcash-stack.md), proposed, would narrow this to "can a client verify one Ragu aggregate inside a slot"). Candidates: PCD on the bn254/grumpkin cycle with a Groth16 wrap; hash-based recursion (WHIR/STIR) with native client verification; a new precompile. | open | Benchmarks of one aggregate over ~1k txs inside a builder window; Ragu benchmarks when published |
 | OQ-2 | Nullifier window size W. Too small and honest users with stale PCD get rejected; too large and the pruning win shrinks. Nero uses an 8192-block ring for roots. | open | Model of PCD refresh latency vs. W; oblivious-sync service assumptions |
 | OQ-3 | Who aggregates (v1/v2 only; at v0 the lane is the deterministic union of committee lists and needs no aggregator) and how are they paid? Equivocation and withholding cases. The t=9..11 window is two seconds; no aggregation benchmark exists. | researching | Incentive analysis borrowing from FOCIL fee options and the duplication-penalizing TFM in the MCP literature |
 | OQ-4 | Lane fee market. Own base fee like blob gas? Fixed price per tx shape? How does base-fee burn from shielded value work? | open | Spec section + simple simulation |
@@ -171,6 +172,9 @@ Status values: `open`, `researching`, `answered`, `deferred`. An answered questi
 | OQ-14 | Political path after the EIP-8182 decline. | answered | [ADR-0012](docs/decisions/ADR-0012-one-design-many-eips.md): one target design, delivered as a sequence of EIPs. Stage 0 is a pool on the already-scheduled frames path; the note format is fixed there so the anonymity set carries across stages |
 | OQ-17 | Does an end-of-block private lane change builder economics at all (fee flow, bid values, timing games), or is it truly orthogonal? Needs a builder's view. | open | Conversation with an active builder team; model of lane fee flow against payload bid values |
 | OQ-18 | Lister redundancy `r` (ADR-0010). Each op is listable by `r` of 16 members: censorship resistance is 1-of-`r`, throughput is 16/`r` lists, grief amplification is `r`. Initial value 3. | open | Model against realistic committee honesty; compare with FOCIL's 1-of-16 |
+| OQ-20 | If the shielded state transition ships as one shared library that every client links (ADR-0013), who maintains it, how is the Orchard verifying key pinned, and what is the process for taking an upstream or Zakura Common release? | open | Compare with how c-kzg-4844 and blst are governed; ask a client team |
+| OQ-21 | Note units under Orchard's 64-bit values. Gwei fits ETH supply; the Zcash wallet crates enforce a `MAX_MONEY` sized for ZEC that ETH supply in gwei exceeds. Patch the constant in a fork, or pick a coarser unit? | open | Read `zcash_protocol` value types; list every crate that would need the patch |
+| OQ-22 | Lane bandwidth at Orchard sizes: 9137 bytes per two-action op, all of it downloaded by every node. What op count per lane is acceptable before aggregation, and does the body sidecar need its own gossip budget? Replaces the 1 KB assumption in OQ-16. | open | Redo OQ-6 and OQ-16 with ZIP-225 sizes; measure `BatchValidator` time per op on client hardware |
 | OQ-19 | Network-layer privacy of lane gossip. Lane ops are private in content but gossiped in the open, on a low-volume topic with no sender field, so first-seen origin and the RPC that serves Merkle paths are the identity leaks (crossings red team, finding 8). Candidates: Dandelion-style stem relay on the lane topic, submission over Tor or a mixnet, PIR for path fetches. | open | Pick a default wallet submission path; measure topic volume needed for cover |
 
 ## 6. Ethereum roadmap dependencies
@@ -209,6 +213,7 @@ The five sources the design combines:
 - **FOCIL** (ethresear.ch 2024-06, EIP-7805, CL/EL workflow post, Hegotá selection). Notes: [`docs/research/03-focil.md`](docs/research/03-focil.md)
 - **EIP-8182** and its magicians thread. Notes: [`docs/research/04-eip-8182.md`](docs/research/04-eip-8182.md)
 - **Ethereum privacy and block-pipeline roadmap** (ethereum.org privacy roadmap, Vitalik's maximally simple L1 privacy roadmap, PSE, Pierre's PQ private ETH, EIP-7503, EIP-7886, EIP-7928, Scourge/Verge). Notes: [`docs/research/05-ethereum-roadmap.md`](docs/research/05-ethereum-roadmap.md)
+- **Zcash code reuse** (Zakura Common, the orchard crate, ZIP-225 sizes, EIP-2537 status). Notes: [`docs/research/07-zcash-code-reuse.md`](docs/research/07-zcash-code-reuse.md)
 - **Multiple concurrent proposers** (Multiplicity, Neuder/Resnick, BRAID, a16z "MCP: Why and How", "Price of Censorship", "MEV in MCP"). Notes: [`docs/research/06-mcp.md`](docs/research/06-mcp.md)
 
 ## 8. Framing for the first public post

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-09-20
+- ADR-0013 proposed: the lane's pool is unmodified Orchard, linked from the upstream or Zakura Common crates, and deposits become Shield ops funded by vault receipts. Not applied to the spec or to the ADRs it would amend. OQ-20 (shared library governance), OQ-21 (units and `MAX_MONEY`) and OQ-22 (lane bandwidth at Orchard sizes) opened.
+- Research note 07: what Zakura Common contains, the orchard verifier API, ZIP-225 byte sizes, EIP-2537 status. OQ-1 corrected: the EVM has had BLS12-381 precompiles since Pectra.
+
 ## 2026-09-19
 - Media redone in its final look: plain figure titles, no chrome, nesting in data structures drawn as boxes, calmer glow, the author's logo. The explainer film now shows three block states (filling, proposed and attested, sealed), gives the viewer a breath before transactions arrive, and ends on a card with a QR code to this repository. Sources for everything are in `media/src/`.
 - Second red team, two reports: `docs/redteam-2026-09-19-crossings.md` (the separation property and both crossings) and `docs/redteam-2026-09-19-consensus-alternatives.md` (fork choice, incentives, attester load, alternatives table, staged path).
