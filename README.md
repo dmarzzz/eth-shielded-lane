@@ -10,7 +10,7 @@ This repository is a live research dossier for an active protocol design. The RE
 | **Origin** | 2026-09-17 hot take: "add zcash style private transfers which are included end of block FOCIL style with some fancy UTXO state and proof aggregation thing that doesn't require all nodes to sync the state." |
 | **Maintainer** | [@dmarzzz](https://github.com/dmarzzz) · [@DistributedMarz](https://x.com/DistributedMarz) |
 | **Repo** | https://github.com/dmarzzz/eth-shielded-lane |
-| **Last dossier update** | 2026-09-20 |
+| **Last dossier update** | 2026-09-22 |
 | **Target** | Post-Hegotá (2027+), delivered as a sequence of EIPs ([ADR-0012](docs/decisions/ADR-0012-one-design-many-eips.md)). Stage 0 rides on FOCIL and frame transactions, both scheduled for Hegotá. |
 | **License** | CC BY 4.0 |
 
@@ -98,7 +98,7 @@ Full draft: [`docs/design/spec-draft.md`](docs/design/spec-draft.md).
 | ![shielded state](media/figures/SL-State.png) | ![slot timeline](media/figures/SL-Timing.png) |
 | Shielded state: what a node keeps | Slot timeline: built in parallel, committed together |
 
-Films: [explainer (33.5 s)](media/films/SL-Film.mp4) · [deposit](media/films/SL-DepositFlow.mp4) · [unshield](media/films/SL-UnshieldFlow.mp4)
+Films: [explainer (33.5 s)](media/films/SL-Film-v6.mp4) · [deposit](media/films/SL-DepositFlow-v2.mp4) · [unshield](media/films/SL-UnshieldFlow-v2.mp4). Earlier builds sit beside them; `artifacts.yaml` says which is current.
 
 In the explainer a block has three looks: clear glass while it fills, light green once it is proposed and attested, solid green once it is sealed.
 
@@ -232,7 +232,8 @@ docs/launch-video-quality.md   synthesis: what launch grade means, our film scor
 docs/redteam-*.md              simulated adversarial reviews and what they changed
 docs/bibliography.md           every URL used, grouped
 media/figures/                 spec figures used in the public thread (PNG)
-media/films/                   explainer film and the two crossing animations (MP4)
+media/films/                   explainer film and the two crossing animations (MP4), versioned filenames
+artifacts.yaml                 what this project produces, current and past versions (see section 12)
 media/src/                     Remotion sources for every figure and film
 CHANGELOG.md                   dated dossier changes
 ```
@@ -248,3 +249,14 @@ CHANGELOG.md                   dated dossier changes
 ## 11. Changelog
 
 See [`CHANGELOG.md`](CHANGELOG.md).
+
+## 12. Artifacts and versions
+
+`artifacts.yaml` at the repo root lists what this project produces: the survey deployment, the codebases, and the content (spec, decisions, research, films, figures, the public thread), each with its current location and, where it matters, the earlier versions. Flight Deck reads this file to show the project's outputs on a phone with a history behind each one. The format is the artifact manifest v1 in `agent-status/docs/ARTIFACTS.md`.
+
+How to keep it right:
+
+- A new film or deck build gets the version in its filename (`SL-Film-v7.mp4`), the old file stays, and a new first entry goes under that artifact's `versions` with `v`, `date`, `path` and a one-line `note`. Update the link in section 2a.
+- A spec revision bumps the number in the spec's own title and gets a new `versions` entry whose `url` is the GitHub blob at the commit that made it, so "v0.2 as it was" can be handed to a reader without git.
+- Decisions, research notes and the README are single-`path` artifacts; git history is their history.
+- Before committing: `python3 ~/agent-status/cockpit/artifacts_check.py .` must report no errors.

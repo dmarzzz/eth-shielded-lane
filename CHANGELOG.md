@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-09-22
+- `artifacts.yaml` added (artifact manifest v1): deployment, codebases and content with current and earlier versions. Films renamed to carry their version (`SL-Film-v6.mp4`, `SL-DepositFlow-v2.mp4`, `SL-UnshieldFlow-v2.mp4`); the previous builds restored from git history beside them as `-v5` and `-v1`. README section 12 says how to keep the manifest right.
+
 ## 2026-09-20
 - ADR-0013 proposed: the lane's pool is unmodified Orchard, linked from the upstream or Zakura Common crates, and deposits become Shield ops funded by vault receipts. Not applied to the spec or to the ADRs it would amend. OQ-20 (shared library governance), OQ-21 (units and `MAX_MONEY`) and OQ-22 (lane bandwidth at Orchard sizes) opened.
 - Research note 07: what Zakura Common contains, the orchard verifier API, ZIP-225 byte sizes, EIP-2537 status. OQ-1 corrected: the EVM has had BLS12-381 precompiles since Pectra.

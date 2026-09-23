@@ -1,0 +1,117 @@
+# Artifact manifest v1 (format: ~/agent-status/docs/ARTIFACTS.md). Check with:
+#   python3 ~/agent-status/cockpit/artifacts_check.py .
+manifest: 1
+project: Shielded Lane
+folders:
+  - ~/eth-shielded-lane-survey
+
+artifacts:
+  - id: survey
+    category: deployment
+    type: site
+    title: Would-you-use-it survey
+    url: https://shielded-lane-survey.vercel.app
+    source: ~/eth-shielded-lane-survey
+    note: product survey under this approach's constraints; results page at /results.html, tallied the following week
+
+  - id: repo
+    category: codebase
+    type: repo
+    title: eth-shielded-lane (dossier, spec, media sources)
+    url: https://github.com/dmarzzz/eth-shielded-lane
+
+  - id: survey-code
+    category: codebase
+    type: repo
+    title: eth-shielded-lane-survey (the survey site)
+    path: ~/eth-shielded-lane-survey
+    note: local git only, deployed to Vercel from this folder
+
+  - id: spec
+    category: content
+    type: spec
+    title: Draft spec
+    path: docs/design/spec-draft.md
+    versions:
+      - v: 0.2
+        date: 2026-09-19
+        url: https://github.com/dmarzzz/eth-shielded-lane/blob/7542c0c/docs/design/spec-draft.md
+        note: single-writer state, per-op validity, deferred lane root, staged delivery (ADR-0009..0011)
+      - v: 0.1
+        date: 2026-09-17
+        url: https://github.com/dmarzzz/eth-shielded-lane/blob/c31117f/docs/design/spec-draft.md
+        note: first draft after red team round 1
+
+  - id: decisions
+    category: content
+    type: doc
+    title: Design decisions (ADR-0000 to ADR-0013)
+    path: docs/decisions
+    note: ADR-0013 (ride the Zcash stack) is proposed, not yet applied to the spec
+
+  - id: research
+    category: content
+    type: doc
+    title: Primary-source research notes
+    path: docs/research
+
+  - id: explainer-film
+    category: content
+    type: film
+    title: Explainer film (33.5 s)
+    versions:
+      - v: 6
+        date: 2026-09-19
+        path: media/films/SL-Film-v6.mp4
+        note: final look, three block states, breath before transactions, end card with repo QR
+      - v: 5
+        date: 2026-09-19
+        path: media/films/SL-Film-v5.mp4
+        note: committee re-staged as list-keepers, sealed-slab tags, combined lane list at t=8
+
+  - id: deposit-film
+    category: content
+    type: film
+    title: Deposit crossing (block N to N+2)
+    versions:
+      - v: 2
+        date: 2026-09-19
+        path: media/films/SL-DepositFlow-v2.mp4
+        note: final look
+      - v: 1
+        date: 2026-09-19
+        path: media/films/SL-DepositFlow-v1.mp4
+        note: first build
+
+  - id: unshield-film
+    category: content
+    type: film
+    title: Unshield crossing (block N to N+1)
+    versions:
+      - v: 2
+        date: 2026-09-19
+        path: media/films/SL-UnshieldFlow-v2.mp4
+        note: final look
+      - v: 1
+        date: 2026-09-19
+        path: media/films/SL-UnshieldFlow-v1.mp4
+        note: first build
+
+  - id: figures
+    category: content
+    type: figure
+    title: Spec figures (seven PNGs)
+    path: media/figures
+
+  - id: thread
+    category: content
+    type: thread
+    title: Public thread draft
+    path: ~/x-poster/shielded-lane-thread.txt
+    note: drafted and posted with x-poster; the repo's figures and films are what it shows
+
+  - id: dossier
+    category: content
+    type: doc
+    title: README (status board)
+    path: README.md
