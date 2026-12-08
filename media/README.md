@@ -11,6 +11,7 @@ Everything the public thread shows, plus the source that draws it.
 | `figures/SL-Focil.png` | Inclusion by hash, validity per op (ADR-0010) |
 | `figures/SL-State.png` | What a node keeps, v2 against EIP-8182 |
 | `figures/SL-Timing.png` | Slot timing, built in parallel (ADR-0008, ADR-0011) |
+| `figures/SL-DesignSpace.png` | The design space: privacy as apps, the shielded lane, a fully private chain (ADR-0000) |
 | `films/SL-Film-v6.mp4` | 33.5 s explainer: one slot pair in the life of a block, ending on a card with a QR code to this repo. `SL-Film-v5.mp4` is the previous build (committee as list-keepers, before the final look) |
 | `films/SL-DepositFlow-v2.mp4` | A deposit, block N to block N+2 (`-v1` is the first build) |
 | `films/SL-UnshieldFlow-v2.mp4` | An unshield, block N to block N+1 (`-v1` is the first build) |
@@ -23,6 +24,7 @@ Everything the public thread shows, plus the source that draws it.
 |---|---|
 | `ShieldedLane.tsx` | The five spec figures (block structure, shielded state, unshield, lane inclusion, state writers) |
 | `ShieldedLaneTiming.tsx` | The slot timeline figure |
+| `ShieldedLaneDesignSpace.tsx` | The design space figure |
 | `ShieldedLaneFlows.tsx` | The deposit and unshield animations |
 | `ShieldedLaneFilm.tsx` | The explainer film |
 | `ShieldedLaneHero3D.tsx` | The 3D hero still |

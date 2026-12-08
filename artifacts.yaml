@@ -100,7 +100,7 @@ artifacts:
   - id: figures
     category: content
     type: figure
-    title: Spec figures (seven PNGs)
+    title: Spec figures (eight PNGs)
     path: media/figures
 
   - id: thread
