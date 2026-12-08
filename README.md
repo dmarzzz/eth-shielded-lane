@@ -10,9 +10,19 @@ This repository is a live research dossier for an active protocol design. The RE
 | **Origin** | 2026-09-17 hot take: "add zcash style private transfers which are included end of block FOCIL style with some fancy UTXO state and proof aggregation thing that doesn't require all nodes to sync the state." |
 | **Maintainer** | [@dmarzzz](https://github.com/dmarzzz) · [@DistributedMarz](https://x.com/DistributedMarz) |
 | **Repo** | https://github.com/dmarzzz/eth-shielded-lane |
-| **Last dossier update** | 2026-09-22 |
+| **Last dossier update** | 2026-12-08 (status note below; the rest is as of 2026-09-22) |
 | **Target** | Post-Hegotá (2027+), delivered as a sequence of EIPs ([ADR-0012](docs/decisions/ADR-0012-one-design-many-eips.md)). Stage 0 rides on FOCIL and frame transactions, both scheduled for Hegotá. |
 | **License** | CC BY 4.0 |
+
+---
+
+## Status note, 2026-12-08
+
+Three things changed after this dossier was last edited on 2026-09-22. Everything below this note is as written then.
+
+- **The v0 pool's curve.** The Ethereum Foundation said on 2026-12-06 that "BN254 should now be treated as insecure, including against classical, non-quantum attackers" ([security warning](https://blog.ethereum.org/2026/12/06/bn254-security-warning)). The v0 pool described here is Groth16 over BN254, inherited from EIP-8182 (section 2, ADR-0001, ADR-0005, spec sections 3 and 4), and stage 0 of ADR-0012 is a contract pool on the same curve. That choice has to be replaced. The rest of the design does not depend on it: the lane verifies proofs natively, so the shielded protocol is a parameter of the design.
+- **Post-quantum.** The requirement on the shielded protocol is now that its security does not rest on elliptic curves. No candidate meets it yet. ADR-0013 (proposed) uses Orchard, whose note commitments [ZIP 2005](https://zips.z.cash/zip-2005) describes as "not post-quantum binding". OQ-10 is reopened and is now the first question.
+- **FOCIL.** [EIP-8081](https://eips.ethereum.org/EIPS/eip-8081) still lists EIP-7805 as scheduled for Hegotá. The transcript of the core developer call of 2026-12-03 records its champions withdrawing their support for it as a Hegotá headliner, with a decision left to the following consensus call. The lane borrows FOCIL's committee and attester rule (ADR-0007), so it would have to carry them itself if FOCIL does not ship. The fork dates in section 6 and in ADR-0012 predate this.
 
 ---
 
@@ -163,7 +173,7 @@ Status values: `open`, `researching`, `answered`, `deferred`. An answered questi
 | OQ-7 | Inline mode. Should 8182-style transact remain allowed in the payload for atomic unshield-act-reshield, given it reveals nullifiers outside the lane? | answered | No. [ADR-0008](docs/decisions/ADR-0008-nullifiers-only-in-the-lane.md): nullifiers only in the lane, which is what makes parallel building and t=0..3 attestation work |
 | OQ-8 | PCD custody. Both Nero and Tachyon move data custody to the user. Tachyon answers with oblivious sync services. Who runs those on Ethereum and why? | open | Service model + incentives; wallet-side design |
 | OQ-9 | History expiry (EIP-4444). Old note leaves, deposit leaves and roots must stay provable after block bodies are pruned. Nero's answer for openings is "kept around." Need the sealing invariant CPerezz asked for, for both trees. | open | Specify batch sealing schedule and retention |
-| OQ-10 | Post-quantum path. EIP-8182 plans a verifier swap. Pierre's post argues hash-based from day one. Does v2's choice foreclose either? | deferred | Track OQ-1 |
+| OQ-10 | Post-quantum path. EIP-8182 plans a verifier swap. Pierre's post argues hash-based from day one. Does v2's choice foreclose either? Reopened 2026-12-08: after the BN254 warning the question is which shielded protocol the lane starts with, not how it migrates later (status note at the top). | open | A hash-based shielded transfer construction that keeps the lane's requirements: per-op validity, anchors to recent roots, fees and credits as public inputs |
 | OQ-11 | ERC-20 in the lane. 8182 supports it with a per-note token field; Nero's token proofs were found incomplete on-thread. | deferred | After v0 spec for ETH |
 | OQ-12 | Compliance hooks. 8182 punts to companion standards; Privacy Pools association proofs could ride on the unshield entry. | deferred | Companion doc |
 | OQ-13 | Reorgs. Pre-signed lane txs die if the creation block is re-indexed (Nero thread). Does anchoring to N-1 plus the ring make this tolerable? | open | Analysis |
@@ -219,6 +229,8 @@ The five sources the design combines:
 ## 8. Framing for the first public post
 
 "A shielded lane for Ethereum: committee-built, appended, commutative with the payload, verified natively, consensus state equals a root ring plus a nullifier window." Cite EIP-8182's author on unprunable nullifier data and the unanswered aggregation question on that thread. Ship v0 on Groth16 BN254 so it is buildable today; describe v2 as the Tachyon path.
+
+This framing is superseded by the status note of 2026-12-08: the first public post treats the shielded protocol as a parameter and does not propose BN254.
 
 ## 9. Repo map
 
