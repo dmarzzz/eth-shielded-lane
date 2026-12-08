@@ -98,10 +98,10 @@ type Bar = {
 };
 const BARS: Bar[] = [
   { row: 0, from: xN(0), to: xN1(6), color: BL, label: "building + bidding on payload N+1", labelPos: "in" },
-  { row: 1, from: xN(0), to: xN(8), color: SL, label: "collect + gossip lane lists", labelPos: "in" },
-  { row: 2, from: xN(9), to: xN(11), color: SL, label: "merge lists into one lane", labelPos: "left" },
+  { row: 1, from: xN(0), to: xN(9), color: SL, label: "collect + gossip lane lists", labelPos: "in" },
+  { row: 2, from: xN(9), to: xN(12), color: SL, label: "merge lists into one lane", labelPos: "left" },
   { row: 4, from: xN1(0), to: xN1(3), color: OK, label: "check lane, attest", labelPos: "right" },
-  { row: 5, from: xN1(6), to: xN1(12), color: VA, label: "payload, then lane, then block-end ops", labelPos: "above-right" },
+  { row: 5, from: xN1(6), to: xN1(12), color: VA, label: "payload, then lane", labelPos: "above-right" },
 ];
 
 /* ---- ticks ---- */
@@ -186,8 +186,9 @@ export const SL_Timing: React.FC = () => {
   const bidY = barMid(0);
   const propX = XB;
   const propY = barMid(3);
-  const laneEndX = xN(11);
-  const laneEndY = barMid(2);
+  // the merge bar ends on the commit line; its arrow keeps the earlier path and leaves from the bar's bottom edge
+  const laneArrowX = xN(11) + 6 + (25.5 * (BAR_H / 2 - 6)) / 72;
+  const laneArrowY = barTop(2) + BAR_H;
 
   return (
     <AbsoluteFill style={{ background: BG, color: FG, fontFamily: SANS }}>
@@ -226,7 +227,8 @@ export const SL_Timing: React.FC = () => {
             <rect key={i} x={X0} y={barTop(i)} width={XE - X0} height={BAR_H} fill={fgA(0.055)} rx={5} />
           ))}
 
-          {/* slot boundary + payload reveal: dashed verticals across all rows */}
+          {/* view freeze, slot boundary + payload reveal: dashed verticals across all rows */}
+          <line x1={xN(9)} y1={TOPLABEL_Y + 34} x2={xN(9)} y2={AXIS_Y} stroke={fgA(0.5)} strokeWidth={2} strokeDasharray="4 8" strokeLinecap="round" />
           <line x1={XB} y1={TOPLABEL_Y + 34} x2={XB} y2={AXIS_Y} stroke={fgA(0.5)} strokeWidth={2} strokeDasharray="4 8" strokeLinecap="round" />
           <line x1={xN1(6)} y1={TOPLABEL_Y + 34} x2={xN1(6)} y2={AXIS_Y} stroke={fgA(0.5)} strokeWidth={2} strokeDasharray="4 8" strokeLinecap="round" />
 
@@ -243,7 +245,7 @@ export const SL_Timing: React.FC = () => {
 
           {/* connectors into the proposer's diamond */}
           <line x1={bidX} y1={bidY + 20} x2={propX} y2={propY - 26} stroke={BL} strokeWidth={5} markerEnd="url(#arrBL)" />
-          <line x1={laneEndX + 6} y1={laneEndY + 6} x2={propX - 26} y2={propY - 6} stroke={SL} strokeWidth={5} markerEnd="url(#arrSL)" />
+          <line x1={laneArrowX} y1={laneArrowY} x2={propX - 26} y2={propY - 6} stroke={SL} strokeWidth={5} markerEnd="url(#arrSL)" />
 
           {/* diamonds */}
           <Diamond x={bidX} y={bidY} r={15} fill={BL_HI} />
@@ -259,6 +261,7 @@ export const SL_Timing: React.FC = () => {
 
         {/* top-edge labels */}
         <Mono x={X0 + 12} y={rowTop(0) + ANN_DY} size={24} color={fgA(0.72)} lh={30}>same wall clock, different actors</Mono>
+        <Mono x={xN(9)} y={TOPLABEL_Y} align="center" size={24} color={fgA(0.92)} bg>view freeze</Mono>
         <Mono x={XB} y={TOPLABEL_Y} align="center" size={24} color={fgA(0.92)} bg>commit</Mono>
         <Mono x={xN1(6)} y={TOPLABEL_Y} align="center" size={24} color={fgA(0.92)} bg>payload reveal</Mono>
 

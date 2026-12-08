@@ -3,6 +3,7 @@
 ## 2026-12-08
 - Status note added at the top of the README after the Ethereum Foundation's BN254 warning of 2026-12-06. The v0 pool (Groth16 over BN254) and stage 0 of ADR-0012 have to be replaced, the shielded protocol is treated as a parameter with a post-quantum requirement, and FOCIL's place in Hegotá is in question after the core developer call of 2026-12-03. OQ-10 reopened. Section 8's framing for the first public post marked superseded. No ADR or spec text changed.
 - `media/figures/SL-DesignSpace.png` added with its source: three blocks on one axis, from privacy as contract pools, through the shielded lane, to a fully private chain.
+- `media/figures/SL-Timing.png` redrawn against EIP-7805 as published: committee lists from t=0 to the view freeze at t=9, merge between t=9 and the commit, execution is the payload then the lane (no block-end ops since ADR-0009). ADR-0008 still says 8 s and 11 s; the spec text is unchanged.
 
 ## 2026-09-22
 - `artifacts.yaml` added (artifact manifest v1): deployment, codebases and content with current and earlier versions. Films renamed to carry their version (`SL-Film-v6.mp4`, `SL-DepositFlow-v2.mp4`, `SL-UnshieldFlow-v2.mp4`); the previous builds restored from git history beside them as `-v5` and `-v1`. README section 12 says how to keep the manifest right.
