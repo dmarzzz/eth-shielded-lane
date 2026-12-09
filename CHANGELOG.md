@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-08
+- Status note added at the top of the README after the Ethereum Foundation's BN254 warning of 2026-12-06. The v0 pool (Groth16 over BN254) and stage 0 of ADR-0012 have to be replaced, the shielded protocol is treated as a parameter with a post-quantum requirement, and FOCIL's place in Hegotá is in question after the core developer call of 2026-12-03. OQ-10 reopened. Section 8's framing for the first public post marked superseded. No ADR or spec text changed.
+- `media/figures/SL-DesignSpace.png` added with its source: three blocks on one axis, from privacy as contract pools, through the shielded lane, to a fully private chain.
+- `media/figures/SL-Timing.png` redrawn against EIP-7805 as published: committee lists from t=0 to the view freeze at t=9, merge between t=9 and the commit, execution is the payload then the lane (no block-end ops since ADR-0009). ADR-0008 still says 8 s and 11 s; the spec text is unchanged.
+
+## 2026-09-22
+- `artifacts.yaml` added (artifact manifest v1): deployment, codebases and content with current and earlier versions. Films renamed to carry their version (`SL-Film-v6.mp4`, `SL-DepositFlow-v2.mp4`, `SL-UnshieldFlow-v2.mp4`); the previous builds restored from git history beside them as `-v5` and `-v1`. README section 12 says how to keep the manifest right.
+
+## 2026-09-20
+- ADR-0013 proposed: the lane's pool is unmodified Orchard, linked from the upstream or Zakura Common crates, and deposits become Shield ops funded by vault receipts. Not applied to the spec or to the ADRs it would amend. OQ-20 (shared library governance), OQ-21 (units and `MAX_MONEY`) and OQ-22 (lane bandwidth at Orchard sizes) opened.
+- Research note 07: what Zakura Common contains, the orchard verifier API, ZIP-225 byte sizes, EIP-2537 status. OQ-1 corrected: the EVM has had BLS12-381 precompiles since Pectra.
+
 ## 2026-09-19
 - Media redone in its final look: plain figure titles, no chrome, nesting in data structures drawn as boxes, calmer glow, the author's logo. The explainer film now shows three block states (filling, proposed and attested, sealed), gives the viewer a breath before transactions arrive, and ends on a card with a QR code to this repository. Sources for everything are in `media/src/`.
 - Second red team, two reports: `docs/redteam-2026-09-19-crossings.md` (the separation property and both crossings) and `docs/redteam-2026-09-19-consensus-alternatives.md` (fork choice, incentives, attester load, alternatives table, staged path).

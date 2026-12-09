@@ -10,9 +10,19 @@ This repository is a live research dossier for an active protocol design. The RE
 | **Origin** | 2026-09-17 hot take: "add zcash style private transfers which are included end of block FOCIL style with some fancy UTXO state and proof aggregation thing that doesn't require all nodes to sync the state." |
 | **Maintainer** | [@dmarzzz](https://github.com/dmarzzz) · [@DistributedMarz](https://x.com/DistributedMarz) |
 | **Repo** | https://github.com/dmarzzz/eth-shielded-lane |
-| **Last dossier update** | 2026-09-19 |
+| **Last dossier update** | 2026-12-08 (status note below; the rest is as of 2026-09-22) |
 | **Target** | Post-Hegotá (2027+), delivered as a sequence of EIPs ([ADR-0012](docs/decisions/ADR-0012-one-design-many-eips.md)). Stage 0 rides on FOCIL and frame transactions, both scheduled for Hegotá. |
 | **License** | CC BY 4.0 |
+
+---
+
+## Status note, 2026-12-08
+
+Three things changed after this dossier was last edited on 2026-09-22. Everything below this note is as written then.
+
+- **The v0 pool's curve.** The Ethereum Foundation said on 2026-12-06 that "BN254 should now be treated as insecure, including against classical, non-quantum attackers" ([security warning](https://blog.ethereum.org/2026/12/06/bn254-security-warning)). The v0 pool described here is Groth16 over BN254, inherited from EIP-8182 (section 2, ADR-0001, ADR-0005, spec sections 3 and 4), and stage 0 of ADR-0012 is a contract pool on the same curve. That choice has to be replaced. The rest of the design does not depend on it: the lane verifies proofs natively, so the shielded protocol is a parameter of the design.
+- **Post-quantum.** The requirement on the shielded protocol is now that its security does not rest on elliptic curves. No candidate meets it yet. ADR-0013 (proposed) uses Orchard, whose note commitments [ZIP 2005](https://zips.z.cash/zip-2005) describes as "not post-quantum binding". OQ-10 is reopened and is now the first question.
+- **FOCIL.** [EIP-8081](https://eips.ethereum.org/EIPS/eip-8081) still lists EIP-7805 as scheduled for Hegotá. The transcript of the core developer call of 2026-12-03 records its champions withdrawing their support for it as a Hegotá headliner, with a decision left to the following consensus call. The lane borrows FOCIL's committee and attester rule (ADR-0007), so it would have to carry them itself if FOCIL does not ship. The fork dates in section 6 and in ADR-0012 predate this.
 
 ---
 
@@ -98,7 +108,7 @@ Full draft: [`docs/design/spec-draft.md`](docs/design/spec-draft.md).
 | ![shielded state](media/figures/SL-State.png) | ![slot timeline](media/figures/SL-Timing.png) |
 | Shielded state: what a node keeps | Slot timeline: built in parallel, committed together |
 
-Films: [explainer (33.5 s)](media/films/SL-Film.mp4) · [deposit](media/films/SL-DepositFlow.mp4) · [unshield](media/films/SL-UnshieldFlow.mp4)
+Films: [explainer (33.5 s)](media/films/SL-Film-v6.mp4) · [deposit](media/films/SL-DepositFlow-v2.mp4) · [unshield](media/films/SL-UnshieldFlow-v2.mp4). Earlier builds sit beside them; `artifacts.yaml` says which is current.
 
 In the explainer a block has three looks: clear glass while it fills, light green once it is proposed and attested, solid green once it is sealed.
 
@@ -146,6 +156,7 @@ Each decision has an ADR under [`docs/decisions/`](docs/decisions/) with context
 | [0010](docs/decisions/ADR-0010-per-op-validity.md) | Validity is per op; a lane cannot be invalid; inclusion is checked by hash | One user with one note could make every block invalid under the old rules; this also takes SNARK verification off the attestation path |
 | [0011](docs/decisions/ADR-0011-deferred-lane-root-and-state-domain.md) | Lane root verified one slot late; shielded state is its own domain committed in the beacon state | Makes "the lane survives a withheld payload" true, using the same deferral ePBS applies to payloads |
 | [0012](docs/decisions/ADR-0012-one-design-many-eips.md) | One design, delivered as a sequence of EIPs (pool on frames, IL gas carve-out, mailboxes and state domain, the lane, v2) | The fork declined the one-EIP version of a smaller idea; each stage is useful alone and stage 0 needs nothing new |
+| [0013](docs/decisions/ADR-0013-ride-the-zcash-stack.md) | **Proposed, not yet applied to the spec.** The pool is unmodified Orchard (Halo2 over Pasta, upstream or Zakura Common crates); deposits become Shield ops funded by vault receipts | The lane verifies natively, so nothing forces BN254; reuses audited Zcash code with no ceremony and inherits the Tachyon roadmap for v2. Costs the contract-pool stage 0 and about 9 KB per op |
 
 ## 5. Open questions
 
@@ -153,7 +164,7 @@ Status values: `open`, `researching`, `answered`, `deferred`. An answered questi
 
 | ID | Question | Status | What resolves it |
 |---|---|---|---|
-| OQ-1 | Which recursive proof system for v2? Tachyon's Ragu is Halo/IPA over Pasta; the EVM only has BN254 pairing precompiles. Candidates: PCD on the bn254/grumpkin cycle with a Groth16 wrap; hash-based recursion (WHIR/STIR) with native client verification; a new precompile. | open | Benchmarks of one aggregate over ~1k txs inside a builder window; Ragu benchmarks when published |
+| OQ-1 | Which recursive proof system for v2? Tachyon's Ragu is Halo/IPA over Pasta; the EVM has BN254 and, since Pectra, BLS12-381 precompiles (EIP-2537), and nothing for Pasta. The lane verifies natively, so the EVM is not the constraint ([ADR-0013](docs/decisions/ADR-0013-ride-the-zcash-stack.md), proposed, would narrow this to "can a client verify one Ragu aggregate inside a slot"). Candidates: PCD on the bn254/grumpkin cycle with a Groth16 wrap; hash-based recursion (WHIR/STIR) with native client verification; a new precompile. | open | Benchmarks of one aggregate over ~1k txs inside a builder window; Ragu benchmarks when published |
 | OQ-2 | Nullifier window size W. Too small and honest users with stale PCD get rejected; too large and the pruning win shrinks. Nero uses an 8192-block ring for roots. | open | Model of PCD refresh latency vs. W; oblivious-sync service assumptions |
 | OQ-3 | Who aggregates (v1/v2 only; at v0 the lane is the deterministic union of committee lists and needs no aggregator) and how are they paid? Equivocation and withholding cases. The t=9..11 window is two seconds; no aggregation benchmark exists. | researching | Incentive analysis borrowing from FOCIL fee options and the duplication-penalizing TFM in the MCP literature |
 | OQ-4 | Lane fee market. Own base fee like blob gas? Fixed price per tx shape? How does base-fee burn from shielded value work? | open | Spec section + simple simulation |
@@ -162,7 +173,7 @@ Status values: `open`, `researching`, `answered`, `deferred`. An answered questi
 | OQ-7 | Inline mode. Should 8182-style transact remain allowed in the payload for atomic unshield-act-reshield, given it reveals nullifiers outside the lane? | answered | No. [ADR-0008](docs/decisions/ADR-0008-nullifiers-only-in-the-lane.md): nullifiers only in the lane, which is what makes parallel building and t=0..3 attestation work |
 | OQ-8 | PCD custody. Both Nero and Tachyon move data custody to the user. Tachyon answers with oblivious sync services. Who runs those on Ethereum and why? | open | Service model + incentives; wallet-side design |
 | OQ-9 | History expiry (EIP-4444). Old note leaves, deposit leaves and roots must stay provable after block bodies are pruned. Nero's answer for openings is "kept around." Need the sealing invariant CPerezz asked for, for both trees. | open | Specify batch sealing schedule and retention |
-| OQ-10 | Post-quantum path. EIP-8182 plans a verifier swap. Pierre's post argues hash-based from day one. Does v2's choice foreclose either? | deferred | Track OQ-1 |
+| OQ-10 | Post-quantum path. EIP-8182 plans a verifier swap. Pierre's post argues hash-based from day one. Does v2's choice foreclose either? Reopened 2026-12-08: after the BN254 warning the question is which shielded protocol the lane starts with, not how it migrates later (status note at the top). | open | A hash-based shielded transfer construction that keeps the lane's requirements: per-op validity, anchors to recent roots, fees and credits as public inputs |
 | OQ-11 | ERC-20 in the lane. 8182 supports it with a per-note token field; Nero's token proofs were found incomplete on-thread. | deferred | After v0 spec for ETH |
 | OQ-12 | Compliance hooks. 8182 punts to companion standards; Privacy Pools association proofs could ride on the unshield entry. | deferred | Companion doc |
 | OQ-13 | Reorgs. Pre-signed lane txs die if the creation block is re-indexed (Nero thread). Does anchoring to N-1 plus the ring make this tolerable? | open | Analysis |
@@ -171,6 +182,9 @@ Status values: `open`, `researching`, `answered`, `deferred`. An answered questi
 | OQ-14 | Political path after the EIP-8182 decline. | answered | [ADR-0012](docs/decisions/ADR-0012-one-design-many-eips.md): one target design, delivered as a sequence of EIPs. Stage 0 is a pool on the already-scheduled frames path; the note format is fixed there so the anonymity set carries across stages |
 | OQ-17 | Does an end-of-block private lane change builder economics at all (fee flow, bid values, timing games), or is it truly orthogonal? Needs a builder's view. | open | Conversation with an active builder team; model of lane fee flow against payload bid values |
 | OQ-18 | Lister redundancy `r` (ADR-0010). Each op is listable by `r` of 16 members: censorship resistance is 1-of-`r`, throughput is 16/`r` lists, grief amplification is `r`. Initial value 3. | open | Model against realistic committee honesty; compare with FOCIL's 1-of-16 |
+| OQ-20 | If the shielded state transition ships as one shared library that every client links (ADR-0013), who maintains it, how is the Orchard verifying key pinned, and what is the process for taking an upstream or Zakura Common release? | open | Compare with how c-kzg-4844 and blst are governed; ask a client team |
+| OQ-21 | Note units under Orchard's 64-bit values. Gwei fits ETH supply; the Zcash wallet crates enforce a `MAX_MONEY` sized for ZEC that ETH supply in gwei exceeds. Patch the constant in a fork, or pick a coarser unit? | open | Read `zcash_protocol` value types; list every crate that would need the patch |
+| OQ-22 | Lane bandwidth at Orchard sizes: 9137 bytes per two-action op, all of it downloaded by every node. What op count per lane is acceptable before aggregation, and does the body sidecar need its own gossip budget? Replaces the 1 KB assumption in OQ-16. | open | Redo OQ-6 and OQ-16 with ZIP-225 sizes; measure `BatchValidator` time per op on client hardware |
 | OQ-19 | Network-layer privacy of lane gossip. Lane ops are private in content but gossiped in the open, on a low-volume topic with no sender field, so first-seen origin and the RPC that serves Merkle paths are the identity leaks (crossings red team, finding 8). Candidates: Dandelion-style stem relay on the lane topic, submission over Tor or a mixnet, PIR for path fetches. | open | Pick a default wallet submission path; measure topic volume needed for cover |
 
 ## 6. Ethereum roadmap dependencies
@@ -209,11 +223,14 @@ The five sources the design combines:
 - **FOCIL** (ethresear.ch 2024-06, EIP-7805, CL/EL workflow post, Hegotá selection). Notes: [`docs/research/03-focil.md`](docs/research/03-focil.md)
 - **EIP-8182** and its magicians thread. Notes: [`docs/research/04-eip-8182.md`](docs/research/04-eip-8182.md)
 - **Ethereum privacy and block-pipeline roadmap** (ethereum.org privacy roadmap, Vitalik's maximally simple L1 privacy roadmap, PSE, Pierre's PQ private ETH, EIP-7503, EIP-7886, EIP-7928, Scourge/Verge). Notes: [`docs/research/05-ethereum-roadmap.md`](docs/research/05-ethereum-roadmap.md)
+- **Zcash code reuse** (Zakura Common, the orchard crate, ZIP-225 sizes, EIP-2537 status). Notes: [`docs/research/07-zcash-code-reuse.md`](docs/research/07-zcash-code-reuse.md)
 - **Multiple concurrent proposers** (Multiplicity, Neuder/Resnick, BRAID, a16z "MCP: Why and How", "Price of Censorship", "MEV in MCP"). Notes: [`docs/research/06-mcp.md`](docs/research/06-mcp.md)
 
 ## 8. Framing for the first public post
 
 "A shielded lane for Ethereum: committee-built, appended, commutative with the payload, verified natively, consensus state equals a root ring plus a nullifier window." Cite EIP-8182's author on unprunable nullifier data and the unanswered aggregation question on that thread. Ship v0 on Groth16 BN254 so it is buildable today; describe v2 as the Tachyon path.
+
+This framing is superseded by the status note of 2026-12-08: the first public post treats the shielded protocol as a parameter and does not propose BN254.
 
 ## 9. Repo map
 
@@ -227,7 +244,8 @@ docs/launch-video-quality.md   synthesis: what launch grade means, our film scor
 docs/redteam-*.md              simulated adversarial reviews and what they changed
 docs/bibliography.md           every URL used, grouped
 media/figures/                 spec figures used in the public thread (PNG)
-media/films/                   explainer film and the two crossing animations (MP4)
+media/films/                   explainer film and the two crossing animations (MP4), versioned filenames
+artifacts.yaml                 what this project produces, current and past versions (see section 12)
 media/src/                     Remotion sources for every figure and film
 CHANGELOG.md                   dated dossier changes
 ```
@@ -243,3 +261,14 @@ CHANGELOG.md                   dated dossier changes
 ## 11. Changelog
 
 See [`CHANGELOG.md`](CHANGELOG.md).
+
+## 12. Artifacts and versions
+
+`artifacts.yaml` at the repo root lists what this project produces: the survey deployment, the codebases, and the content (spec, decisions, research, films, figures, the public thread), each with its current location and, where it matters, the earlier versions. Flight Deck reads this file to show the project's outputs on a phone with a history behind each one. The format is the artifact manifest v1 in `agent-status/docs/ARTIFACTS.md`.
+
+How to keep it right:
+
+- A new film or deck build gets the version in its filename (`SL-Film-v7.mp4`), the old file stays, and a new first entry goes under that artifact's `versions` with `v`, `date`, `path` and a one-line `note`. Update the link in section 2a.
+- A spec revision bumps the number in the spec's own title and gets a new `versions` entry whose `url` is the GitHub blob at the commit that made it, so "v0.2 as it was" can be handed to a reader without git.
+- Decisions, research notes and the README are single-`path` artifacts; git history is their history.
+- Before committing: `python3 ~/agent-status/cockpit/artifacts_check.py .` must report no errors.

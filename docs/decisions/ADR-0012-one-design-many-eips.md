@@ -1,7 +1,7 @@
 # ADR-0012: One design, delivered as a sequence of EIPs
 
 - Status: accepted
-- Date: 2026-09-19
+- Date: 2026-09-19 (staging compressed the same day so the lane lands by end of 2028)
 - Deciders: dmarzzz
 - Resolves: OQ-14
 
@@ -11,13 +11,15 @@ EIP-8182 was declined for Hegotá on 2026-09-14 in favor of the frames path (EIP
 ## Decision
 The shielded lane is presented as one target design that switches on in stages, each stage its own EIP or set of EIPs.
 
-| Stage | What ships | Status of the pieces | What it buys by itself |
+| Stage | Rides | What ships | What it buys by itself |
 |---|---|---|---|
-| 0 | A shielded pool as a contract on frames, with nullifiers as keyed nonces and FOCIL forcing inclusion | EIP-7805 and EIP-8141 SFI for Hegotá; EIP-8250 and EIP-8272 PFI | Relayer-free private transfers with FOCIL-grade inclusion. No new consensus code |
-| 1 | A gas carve-out that only inclusion-list transactions can consume | new, small amendment to EIP-7805 | Closes FOCIL's block-full excuse for every listed transaction, private or not |
-| 2 | The two mailboxes and the shielded state domain: payload-written deposit tree, lane-written outbox paid as system credits, shielded state root in the beacon state | new; reuses the EIP-7685 and EIP-4895 patterns | Single-writer state (ADR-0009, ADR-0011). Exits with no user transaction |
-| 3 | The lane: lane inclusion lists, the committee duty, per-op validity, the beacon block fields | new; amends EIP-7805 | Builder-free inclusion for shielded ops with their own resource budget (ADR-0010) |
-| 4 | v2: one aggregate proof per lane and windowed nullifiers | research (OQ-1, OQ-2, OQ-3) | The state and verification costs stop growing with usage |
+| 0 | no fork (target: end of 2026) | A shielded pool as a contract, with the final note format, nullifier derivation and deposit leaf format | Private transfers today, with relayers, and an anonymity set that carries forward |
+| 1 | Hegotá (about mid 2027) | Nothing new from this proposal: FOCIL (EIP-7805) and frame transactions (EIP-8141) land, plus keyed nonces and recent roots if included | The stage 0 pool gets forced inclusion and no longer needs relayers |
+| 2 | I* (about early 2028) | The two mailboxes and the shielded state domain, together with a gas carve-out that only inclusion-list transactions can consume | Single-writer state (ADR-0009, ADR-0011), exits with no user transaction, and FOCIL's block-full excuse closed |
+| 3 | J* (about late 2028) | The lane: lane inclusion lists, the committee duty, per-op validity, the beacon block fields | Builder-free inclusion for shielded ops with their own resource budget (ADR-0010). Target: live by end of 2028 |
+| 4 | K* or later | One aggregate proof per lane and windowed nullifiers | State and verification costs stop growing with usage. Research-gated (OQ-1, OQ-2, OQ-3) |
+
+Fork dates other than the Glamsterdam and L* targets are estimates from the EF's stated average of 7.2 months per fork (protocol priorities post, 2026-09-07). The schedule is aggressive: stage 3 lands about a year after Hegotá, and it assumes stages 2 and 3 are each accepted into the first fork they could ride.
 
 Constraint that makes the staging real: the note format, the nullifier derivation (including the tree tag) and the deposit leaf format are fixed at stage 0, so the stage 0 pool's notes are the lane's notes and the anonymity set carries across every stage without a migration.
 

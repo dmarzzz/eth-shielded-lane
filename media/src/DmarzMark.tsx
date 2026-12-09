@@ -97,7 +97,7 @@ const GLYPHS: Record<string, string[]> = {
   z: [".....", ".....", "#####", "...#.", "..#..", ".#...", "#####"],
 };
 
-export const DmarzMark: React.FC<{ right?: number; bottom?: number; top?: number; scale?: number; opacity?: number; cycleOffset?: number; primary?: number; secondary?: number; still?: boolean }> = ({
+export const DmarzMark: React.FC<{ right?: number; bottom?: number; top?: number; scale?: number; opacity?: number; cycleOffset?: number; primary?: number; secondary?: number; still?: boolean; wordmark?: boolean }> = ({
   right = 80,
   bottom = 40,
   top,
@@ -107,6 +107,7 @@ export const DmarzMark: React.FC<{ right?: number; bottom?: number; top?: number
   primary = TERMINAL_HUES.phosphor,
   secondary = TERMINAL_HUES.grove,
   still = false,
+  wordmark = false, // the name only appears on credits; everywhere else the cube stands alone
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -157,7 +158,7 @@ export const DmarzMark: React.FC<{ right?: number; bottom?: number; top?: number
   else if (cyc > SOLID_TIME + DECOMPOSE_DUR) phase = 1 - (cyc - SOLID_TIME - DECOMPOSE_DUR) / RECOMPOSE_DUR;
   phase = still ? 0 : Math.min(1, Math.max(0, phase));
   // one sweep across the whole lockup, cube first, then through the letters
-  const lockW = box * 2 + 8 * k + 29 * 6 * k;
+  const lockW = wordmark ? box * 2 + 8 * k + 29 * 6 * k : box * 2;
   const sweepPos = phase * 1.7 - 0.32;
   const decompU = (u: number) => smoothstep(u - 0.32, u + 0.05, sweepPos); // wide band: the dither lingers
   const decompAt = (xpx: number) => decompU((xpx + box) / lockW); // xpx in cube coordinates
@@ -186,7 +187,7 @@ export const DmarzMark: React.FC<{ right?: number; bottom?: number; top?: number
   const depth = (z: number) => smoothstep(-2.2, 2.2, z);
 
   const wordW = 29 * pitch;
-  const W = padX * 2 + box * 2 + gap + wordW;
+  const W = padX * 2 + box * 2 + (wordmark ? gap + wordW : 0);
   const H = padY * 2 + box * 2;
   const cx = padX + box, cyy = padY + box;
   const appear = still ? 1 : Math.min(1, time / 0.7);
@@ -269,6 +270,7 @@ export const DmarzMark: React.FC<{ right?: number; bottom?: number; top?: number
       </g>
 
       {/* wordmark: 8-bit squares on the 5x7 grid, the sweep running through the columns */}
+      {wordmark ? (
       <g transform={`translate(${box * 2 + gap}, ${cyy - (7 * pitch) / 2 + pitch * 0.9})`}>
         {"dmarz".split("").map((ch, ci) =>
           GLYPHS[ch].map((row, ry) =>
@@ -296,6 +298,7 @@ export const DmarzMark: React.FC<{ right?: number; bottom?: number; top?: number
           )
         )}
       </g>
+      ) : null}
     </svg>
   );
 };
@@ -303,14 +306,14 @@ export const DmarzMark: React.FC<{ right?: number; bottom?: number; top?: number
 // A transparent plate carrying the chrome and the mark, for compositing over stills rendered elsewhere.
 export const SL_MarkPlate: React.FC = () => (
   <>
-    <DmarzMark right={72} bottom={34} scale={0.8} still />
+    <DmarzMark right={72} bottom={34} scale={0.8} still wordmark />
   </>
 );
 
 // The lockup alone, large, for judging it.
 export const SL_MarkHero: React.FC = () => (
   <div style={{ position: "absolute", inset: 0, background: "#04060b" }}>
-    <DmarzMark right={360} bottom={390} scale={4} />
+    <DmarzMark right={360} bottom={390} scale={4} wordmark />
   </div>
 );
 
@@ -330,12 +333,12 @@ export const SL_MarkPalette: React.FC = () => (
     {COMBOS.map((c) => (
       <div key={c.name} style={{ position: "relative" }}>
         <div style={{ position: "absolute", left: 96, bottom: 8, fontFamily: "ui-monospace, Menlo, monospace", fontSize: 20, color: "#f2b661", letterSpacing: "0.05em" }}>{c.name}</div>
-        <DmarzMark right={150} bottom={48} scale={1.9} primary={c.p} secondary={c.s} />
+        <DmarzMark right={150} bottom={48} scale={1.9} primary={c.p} secondary={c.s} wordmark />
       </div>
     ))}
   </div>
 );
 
 // The still logo alone on transparent, large, for export.
-export const SL_MarkStill: React.FC = () => <DmarzMark right={396} bottom={390} scale={4} still />;
+export const SL_MarkStill: React.FC = () => <DmarzMark right={396} bottom={390} scale={4} still wordmark />;
 

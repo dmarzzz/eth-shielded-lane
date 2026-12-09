@@ -29,6 +29,8 @@
 import React, { useLayoutEffect, useMemo } from 'react';
 import { useCurrentFrame, useVideoConfig } from 'remotion';
 import { ThreeCanvas } from '@remotion/three';
+import { DmarzMark } from './DmarzMark';
+import { MONO as LANES_MONO, DISPLAY as LANES_DISPLAY } from './Fonts';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { RoundedBox, MeshReflectorMaterial } from '@react-three/drei';
@@ -40,7 +42,7 @@ const MONO = "ui-monospace, 'SF Mono', Menlo, monospace";
 // ---------------------------------------------------------------------------
 // Tunables
 // ---------------------------------------------------------------------------
-export type HeroVariant = 'a' | 'b' | 'c' | 'd';
+export type HeroVariant = 'a' | 'b' | 'c' | 'd' | 'z';
 export type HeroDetail = 1 | 2 | 3;
 
 const VOID = '#04070f';
@@ -52,7 +54,7 @@ const BLOCK = {
   height: 1.5,
   depth: 2.6, // z extent
   payload: 6.0, // x extent of the payload box
-  join: 0.34, // gap between payload and lane, inside the block
+  join: 0.0, // the two compartments share a wall: one block, no gap
   lane: 1.7, // x extent of the lane box
   chainGap: 1.9, // gap between neighbouring blocks
 };
@@ -80,6 +82,8 @@ const VARIANTS: Record<HeroVariant, VariantCfg> = {
   c: { pos: [6.3, 4.8, 11.0], look: [-1.0, 0.55, 0], fov: 40, laneGlow: 0.35 },
   // d: same camera as a, lane glows a touch more
   d: { pos: [6.0, 3.8, 11.4], look: [-0.9, 0.3, 0], fov: 40, laneGlow: 1.0 },
+  // z: zoomed on block N, near-frontal and centred, with room underneath for a sentence per lane
+  z: { pos: [0.9, 3.2, 12.0], look: [0.0, 0.0, 0], fov: 34, laneGlow: 0.6 },
 };
 
 // Block k's x origin (left face of its payload). Block N is k = 0, centred on x = 0.
@@ -1197,3 +1201,104 @@ export const SL_Hero3D_A: React.FC = () => <SL_Hero3D variant="a" />;
 export const SL_Hero3D_B: React.FC = () => <SL_Hero3D variant="b" />;
 
 export default SL_Hero3D;
+
+// ---------------------------------------------------------------------------
+// Overview plate: headline, the one block with its two blockspaces, and a card per lane with the
+// same three rows, so the two can be compared line by line.
+// ---------------------------------------------------------------------------
+// The Ethereum diamond as a wireframe: every facet edge drawn, nothing filled. Same geometry as the
+// standard 256x417 artwork, so it sits with the wire cube in the corner.
+export const EthMark: React.FC<{ h: number }> = ({ h }) => (
+  <svg viewBox="-8 -8 272 433" height={h} width={(h * 272) / 433} style={{ display: 'block', overflow: 'visible' }}>
+    <g fill="none" stroke="#ffffff" strokeWidth={9} strokeLinejoin="round" strokeLinecap="round">
+      <polygon points="127.96,0 255.92,212.32 127.96,287.96 0,212.32" />
+      <polyline points="0,212.32 127.96,154.16 255.92,212.32" />
+      <line x1="127.96" y1="0" x2="127.96" y2="287.96" />
+      <polygon points="0,236.59 127.96,312.19 256,236.59 127.96,416.91" />
+      <line x1="127.96" y1="312.19" x2="127.96" y2="416.91" />
+    </g>
+  </svg>
+);
+const HY_LANES = 0.1; // the hull sits just above the floor
+export const SL_HeroLanes: React.FC = () => {
+  const { fps, width, height } = useVideoConfig();
+  const cfg = VARIANTS.z;
+  const motion = useMemo(() => motionAt(POSTER, fps), [fps]);
+  const at = useMemo(() => {
+    const project = makeProjector(cfg, width, height);
+    const front = BLOCK.depth / 2;
+    const x0 = blockX0(0);
+    const xEnd = x0 + BLOCK_LEN;
+    const xLane = x0 + BLOCK.payload + BLOCK.join;
+    return {
+      topL: project(x0, BLOCK.height + HY_LANES, front),
+      topR: project(xEnd, BLOCK.height + HY_LANES, front),
+      botL: project(x0, 0, front),
+      botSplit: project(xLane, 0, front),
+      botR: project(xEnd, 0, front),
+    };
+  }, [cfg, width, height]);
+
+  const bracketY = Math.min(at.topL[1], at.topR[1]) - 46;
+  const cardTop = Math.max(at.botL[1], at.botR[1]) + 58;
+  const gap = 32;
+  const left = 150, right = width - 150;
+  const split = (left + right) / 2;
+  const payMid = (at.botL[0] + at.botSplit[0]) / 2, laneMid = (at.botSplit[0] + at.botR[0]) / 2;
+  const blockBottom = Math.max(at.botL[1], at.botR[1]);
+  // a leader from each compartment down to its card
+  const leader = (x: number, toX: number, hue: string) => (
+    <svg width={width} height={height} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
+      <path d={`M ${x} ${blockBottom + 6} L ${x} ${cardTop - 22} L ${toX} ${cardTop - 22} L ${toX} ${cardTop}`} fill="none" stroke={hue} strokeWidth={2} opacity={0.8} />
+      <circle cx={x} cy={blockBottom + 6} r={5} fill={hue} />
+    </svg>
+  );
+  const card = (x: number, w: number, hue: string, name: string, pitch: string, rows: [string, string][]) => (
+    <div style={{ position: 'absolute', left: x, top: cardTop, width: w, boxSizing: 'border-box', height: 262, padding: '20px 26px 22px', borderRadius: 14, border: `1px solid ${hue}66`, borderTop: `3px solid ${hue}`, background: 'rgba(6,9,20,0.72)', fontFamily: LANES_MONO }}>
+      <div style={{ fontSize: 22, letterSpacing: '0.12em', textTransform: 'uppercase', fontWeight: 700, color: hue }}>{name}</div>
+      <div style={{ fontSize: 31, lineHeight: '38px', fontWeight: 700, color: '#ffffff', marginTop: 8 }}>{pitch}</div>
+      {rows.map(([k, v]) => (
+        <div key={k} style={{ display: 'flex', alignItems: 'baseline', marginTop: 14 }}>
+          <span style={{ width: 188, flexShrink: 0, fontSize: 18, letterSpacing: '0.05em', textTransform: 'uppercase', color: '#8a93a6' }}>{k}</span>
+          <span style={{ fontSize: 23, lineHeight: '30px', color: '#eef1f6', whiteSpace: 'nowrap' }}>{v}</span>
+        </div>
+      ))}
+    </div>
+  );
+  return (
+    <div style={{ width: '100%', height: '100%', background: VOID, position: 'relative' }}>
+      <ThreeCanvas width={width} height={height} style={{ width, height }} dpr={1} camera={{ position: cfg.pos, fov: cfg.fov, near: 0.1, far: 120 }} gl={{ antialias: true, alpha: false, powerPreference: 'high-performance' }}>
+        <Scene cfg={cfg} detail={2} motion={motion} />
+      </ThreeCanvas>
+
+      {/* headline */}
+      <div style={{ position: 'absolute', left: 0, right: 0, top: 46, textAlign: 'center' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 34 }}>
+          <EthMark h={76} />
+          <div style={{ fontFamily: LANES_DISPLAY, fontWeight: 900, fontSize: 64, color: '#ffffff', letterSpacing: '-0.01em' }}>Eth Shielded Lane</div>
+          <EthMark h={76} />
+        </div>
+        <div style={{ fontFamily: LANES_MONO, fontSize: 27, color: '#c9d2e6', marginTop: 10 }}>Zcash-style private money in every Ethereum block</div>
+      </div>
+
+      {/* one bracket over both compartments: it is still one block */}
+      <div style={{ position: 'absolute', left: at.topL[0], width: at.topR[0] - at.topL[0], top: bracketY, height: 16, borderTop: '2px solid #e8eaed', borderLeft: '2px solid #e8eaed', borderRight: '2px solid #e8eaed', opacity: 0.85 }} />
+      <div style={{ position: 'absolute', left: (at.topL[0] + at.topR[0]) / 2, top: bracketY - 17, transform: 'translateX(-50%)', background: VOID, padding: '0 16px', fontFamily: LANES_MONO, fontSize: 24, color: '#e8eaed', whiteSpace: 'nowrap' }}>one block · two blockspaces</div>
+
+      {leader(payMid, (left + split - gap / 2) / 2, '#7aa2f7')}
+      {leader(laneMid, (split + gap / 2 + right) / 2, '#c792ea')}
+      {card(left, split - gap / 2 - left, '#7aa2f7', 'public lane', 'the best decentralized trading venue', [
+        ['blockspace for', 'decentralized apps and asset exchange'],
+        ['how it wins', 'builders compete for best execution'],
+        ['works like', 'Ethereum today, untouched'],
+      ])}
+      {card(split + gap / 2, right - (split + gap / 2), '#c792ea', 'shielded lane', 'private money a builder cannot censor', [
+        ['blockspace for', 'private ETH transfers'],
+        ['how it wins', 'scales censorship resistance through MCP'],
+        ['works like', 'Zcash, inside the block'],
+      ])}
+      <DmarzMark right={80} bottom={26} scale={0.7} still />
+    </div>
+  );
+};
+
