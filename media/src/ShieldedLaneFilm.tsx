@@ -1,5 +1,5 @@
 /**
- * SL_Film - one slot pair in the life of a shielded-lane block, ~27.7 s at 30 fps (830 frames).
+ * SL_Film - one slot pair in the life of a shielded-lane block, ~33.5 s at 30 fps (1004 frames).
  *
  * v9 stages confirmation in two steps: the proposer's commit runs one green light around the hull's
  * outer perimeter and leaves the edges lit; the attestations then fill the hull's outer faces with
@@ -13,14 +13,18 @@
  * floor, the beacon row above, the attester field behind. Block N is ONE glass hull on one base
  * plate with a thin internal partition at ~72 % of its length: left compartment = public lane,
  * right compartment = shielded lane (smoked, frosted). A swimlane timeline along the bottom keeps
- * the real slot clock (builder, lane committee, lane proposer, proposer, attesters, execution).
+ * the real slot clock (builder, lane committee, lane merge, proposer, attesters, execution).
+ * Slot timing follows SL-Timing (EIP-7805 and EIP-7732 as published): lists until the view freeze
+ * at t=9, merge from the freeze to the commit, attest by t=3, payload by t=6, PTC by t=9.
  *
- *   act 1  f0-240    slot N t=0..8    public cubes queue onto the builder's rail, are pressed under its
+ *   act 1  f0-270    slot N t=0..9    public cubes queue onto the builder's rail, are pressed under its
  *                                     gantry and leave aligned into the public compartment (dim); shielded
  *                                     slabs fly to the committee ring, gossip hops around the 16 nodes,
  *                                     and a copy drops into the shielded compartment
- *   act 2  f240-360  slot N t=8..12   t=8 the lane lists are broadcast (the ring flashes); t=9 view freeze;
- *                                     t=11 one aggregate proof slab forms on the hull top, proof line rises
+ *   act 2  f270-360  slot N t=9..12   t=9 view freeze (the ring and the compartment's edges flash); the lists
+ *                                     merge into one lane up to the commit: one slab forms on the shielded
+ *                                     compartment and a line carries it to the hull top. v0 has no lane
+ *                                     proposer, no aggregator and no aggregate proof: validity is per op
  *   act 3  f360-720  slot N+1         t=0 the proposer emits the beacon block, the commit trunk lands on
  *                                     the hull top and branches to both compartments; attesters stream
  *                                     attestations until quorum at t=3; t=6 payload snaps to colour;
@@ -143,9 +147,8 @@ const LEAD_A = 8, LEAD_W = Math.ceil(LEAD * 1.5); // ease window; 1.5x keeps fil
 const filmFrame = (raw: number) => raw - LEAD * smooth((raw - LEAD_A) / LEAD_W);
 const DUR = 950 + LEAD; // the end card holds for ~5.5 s so the QR can be scanned
 const F = {
-  broadcast: 240,
-  freeze: 270,
-  agg: 330,
+  freeze: 270, // slot N t=9: view freeze, the last moment a lane list counts (INCLUSION_LIST_DUE_BPS)
+  merged: 330, // the merged lane takes shape inside the merge window (freeze -> commit)
   commit: 360,
   attest: 450,
   reveal: 540,
@@ -234,9 +237,9 @@ interface Film {
   ringA: number;
   ringFlash: number;
   freeze: number;
-  agg: number;
-  aggFlash: number;
-  proofLine: number;
+  merged: number;
+  mergedFlash: number;
+  laneLine: number;
   lit: number;
   beaconBirth: number;
   proposerA: number;
@@ -310,11 +313,12 @@ function filmAt(frame: number): Film {
     camX: dolly * PITCH,
     // the committee ring is up for the whole of slot N and stands down once block N is attested
     ringA: rampOut(f, 0, 18) * (1 - ramp(f, F.attest + 8, F.attest + 44)),
-    ringFlash: gauss(f, F.broadcast + 3, 6),
+    // the ring's one flash is the view freeze: the lists it gossiped since t=0 are now fixed
+    ringFlash: gauss(f, F.freeze + 3, 6),
     freeze: gauss(f, F.freeze + 3, 6),
-    agg: rampOut(f, F.agg - 4, F.agg + 10) * (1 - ramp(f, F.agg + 18, F.agg + 34)),
-    aggFlash: gauss(f, F.agg + 9, 6),
-    proofLine: rampOut(f, F.agg + 8, F.agg + 28) * (1 - ramp(f, F.commit + 2, F.commit + 20)),
+    merged: rampOut(f, F.merged - 4, F.merged + 10) * (1 - ramp(f, F.merged + 18, F.merged + 34)),
+    mergedFlash: gauss(f, F.merged + 9, 6),
+    laneLine: rampOut(f, F.merged + 8, F.merged + 28) * (1 - ramp(f, F.commit + 2, F.commit + 20)),
     lit: rampOut(f, F.commit, F.commit + 12) * (1 - dolly),
     beaconBirth: rampOut(f, F.commit - 2, F.commit + 12),
     proposerA: rampOut(f, F.commit - 42, F.commit - 34) * (1 - ramp(f, F.attest + 36, F.attest + 56)),
@@ -1123,7 +1127,7 @@ const LaneBody: React.FC<{ x0: number; bodyAlpha: number; glow: number; dim: num
     <group>
       <RoundedBox args={LANE_BODY_SIZE} radius={0.03} smoothness={4} position={pos} material={mat} renderOrder={2.6} />
       <RoundedBox args={LANE_FROST_SIZE} radius={0.03} smoothness={4} position={pos} material={frost} renderOrder={2.7} />
-      {/* the compartment only shows its own edges when it pulses (broadcast, freeze, attest) */}
+      {/* the compartment only shows its own edges when it pulses (freeze, attest) */}
       <BoxEdges size={LANE_EDGE_SIZE} position={pos} color={rimE > edgePulse ? OK : SL} opacity={Math.min(1, 0.85 * pulse)} bright={1 + 0.6 * pulse} />
       <pointLight position={[pos[0], HY + BLOCK.height * 0.6, 0.3]} color={OK} intensity={12 * rimMix} distance={6} decay={2} />
     </group>
@@ -1639,7 +1643,7 @@ const LaneFill: React.FC<{ film: Film; sched: ReturnType<typeof buildShieldSched
   (ticks.material as THREE.MeshBasicMaterial).opacity = 0.95 * (1 - Math.max(film.dolly, film.sealFace));
   const f = film.frame;
   const su = (settled.material as THREE.ShaderMaterial).uniforms;
-  su.uBrightness.value = 0.42 * lerp(1, 0.55, Math.max(film.dolly, film.sealFace)) * (1 + 1.2 * film.attest) * (1 + 1.5 * film.aggFlash);
+  su.uBrightness.value = 0.42 * lerp(1, 0.55, Math.max(film.dolly, film.sealFace)) * (1 + 1.2 * film.attest) * (1 + 1.5 * film.mergedFlash);
 
   for (let i = 0; i < items.length; i++) {
     const a = arrival[i];
@@ -1713,18 +1717,19 @@ const LaneFill: React.FC<{ film: Film; sched: ReturnType<typeof buildShieldSched
   );
 };
 
-// The aggregate proof: one bright thin slab on top of the shielded compartment.
-const Aggregate: React.FC<{ film: Film }> = ({ film }) => {
+// The merged lane: the committee's lists as one ordered lane, one bright thin slab on top of the
+// shielded compartment. It is a list of op hashes, not a proof (validity is per op).
+const MergedLane: React.FC<{ film: Film }> = ({ film }) => {
   const mat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#d9c2ff', transparent: true, opacity: 0, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending }), []);
-  const a = film.agg;
+  const a = film.merged;
   mat.opacity = a * 0.9;
-  mat.color.set('#d9c2ff').multiplyScalar(0.85 + 3.0 * film.aggFlash);
+  mat.color.set('#d9c2ff').multiplyScalar(0.85 + 3.0 * film.mergedFlash);
   return (
     <group visible={a > 0.002}>
       <mesh position={[LANE_CX, HULL_TOP + 0.1, 0]} material={mat} renderOrder={5}>
         <boxGeometry args={[BLOCK.lane * 0.88, 0.05, BLOCK.depth * 0.88]} />
       </mesh>
-      <pointLight position={[LANE_CX, HULL_TOP + 0.5, 0.6]} color={SL} intensity={16 * film.aggFlash} distance={7} decay={2} />
+      <pointLight position={[LANE_CX, HULL_TOP + 0.5, 0.6]} color={SL} intensity={16 * film.mergedFlash} distance={7} decay={2} />
     </group>
   );
 };
@@ -1810,8 +1815,8 @@ const BeaconChain: React.FC<{ film: Film }> = ({ film }) => {
         <sphereGeometry args={[0.09, 16, 16]} />
       </mesh>
       <pointLight position={PROPOSER} color="#eaf3ff" intensity={10 * film.proposerPulse} distance={6} decay={2} />
-      {/* the proof rising from the shielded compartment to the hull top (slot N t=11) */}
-      <GrowLine from={LANE_TOP} to={NODE} len={0.85 * film.proofLine} color={SL} opacity={0.85 * film.proofLine} bright={1.1} thick={0.01} />
+      {/* the merged lane handed to the commit: from the shielded compartment to the hull top, landing at t=12 */}
+      <GrowLine from={LANE_TOP} to={NODE} len={0.85 * film.laneLine} color={SL} opacity={0.85 * film.laneLine} bright={1.1} thick={0.01} />
       {/* the commitment: one trunk drops from the beacon block onto the hull's top centre ... */}
       <GrowLine from={bottom} to={NODE} len={film.trunk} color="#dfe9ff" opacity={hairA} bright={1.0 + 2.5 * film.commitPulse} thick={0.016} />
       <mesh position={NODE} material={nodeMat} renderOrder={6} visible={nodeMat.opacity > 0.002}>
@@ -2191,7 +2196,7 @@ const Scene: React.FC<{ film: Film; sched: ReturnType<typeof buildShieldSchedule
   const dof = useRef<DepthOfFieldEffect>(null);
   const laneFill = clamp01((f - 58) / (268 - 58));
   const laneBodyN = lerp(0.18, 0.76, smooth(laneFill));
-  const laneGlowN = CAM.laneGlow * (0.3 + 0.7 * smooth(laneFill)) + 1.4 * film.attest + 1.6 * film.aggFlash + 0.8 * film.freeze;
+  const laneGlowN = CAM.laneGlow * (0.3 + 0.7 * smooth(laneFill)) + 1.4 * film.attest + 1.6 * film.mergedFlash + 0.8 * film.freeze;
   const payFill = clamp01((f - 42) / (352 - 42));
   const payLight = 3.5 * (0.12 + 0.3 * payFill + 0.58 * film.reveal) * (1 - 0.75 * p);
   // the seal reads on the walls now, so the outline keeps only a short beat
@@ -2242,7 +2247,7 @@ const Scene: React.FC<{ film: Film; sched: ReturnType<typeof buildShieldSchedule
         laneGlow={lerp(laneGlowN, CAM.laneGlow * 0.5, p)}
         laneRimMix={film.attest * (1 - 0.6 * film.confirmMute)}
         laneRimEdge={film.attest * (1 - film.confirmMute)}
-        laneEdgePulse={film.freeze + film.ringFlash * 0.6}
+        laneEdgePulse={film.freeze}
         edgeBoost={edgeBoost}
         flash={film.sealFlash}
         confirm={film.confirmLit}
@@ -2260,7 +2265,7 @@ const Scene: React.FC<{ film: Film; sched: ReturnType<typeof buildShieldSchedule
 
       <Attesters film={film} />
       <Committee film={film} gossip={sched.gossip} />
-      <Aggregate film={film} />
+      <MergedLane film={film} />
       <Cursor film={film} />
       <BeaconChain film={film} />
       <BuilderNode film={film} />
@@ -2328,9 +2333,9 @@ const Label: React.FC<{ at: [number, number]; a: number; color?: string; align?:
 };
 
 // ---------------------------------------------------------------------------
-// Timeline: the slot diagram as swimlanes (builder, lane committee, lane proposer, proposer, attesters, execution)
+// Timeline: the slot diagram as swimlanes (builder, lane committee, lane merge, proposer, attesters, execution)
 // ---------------------------------------------------------------------------
-const TL = { labelX: 100, x0: 530, xe: 1790, evY: 780, rowY0: 836, rowP: 28, barH: 8, axis: 998, tick: 8, tickLabel: 1008, slotLabel: 1040 };
+const TL = { labelX: 100, x0: 440, xe: 1700, evY: 780, rowY0: 836, rowP: 28, barH: 8, axis: 998, tick: 8, tickLabel: 1008, slotLabel: 1040 };
 const SLOT_W = (TL.xe - TL.x0) / 2;
 const XB = TL.x0 + SLOT_W;
 const xN1 = (t: number) => XB + (t * SLOT_W) / 12;
@@ -2345,8 +2350,8 @@ interface Row {
 }
 const ROWS: Row[] = [
   { label: 'builder', color: BL, from: 0, to: F.reveal },
-  { label: 'lane committee', color: SL, from: 0, to: F.broadcast },
-  { label: 'lane merge', color: SL, from: F.freeze, to: F.agg },
+  { label: 'lane committee', color: SL, from: 0, to: F.freeze },
+  { label: 'lane merge', color: SL, from: F.freeze, to: F.commit },
   { label: 'proposer', color: FG },
   { label: 'attesters', color: OK, from: F.commit, to: F.attest },
   { label: 'execution', color: VA, from: F.reveal, to: SLOT_FRAMES },
@@ -2359,9 +2364,8 @@ interface Ev {
 }
 const EVENTS: Ev[] = [
   { at: 0, text: 'txs arrive', color: FG },
-  { at: F.broadcast, text: 'lane lists broadcast', color: SL },
   { at: F.freeze, text: 'view freeze', color: SL },
-  { at: F.agg, text: 'lists merged into one lane', color: SL },
+  { at: F.merged, text: 'merge lists into one lane', color: SL },
   { at: F.commit, text: 'commit: bid + lane', color: FG },
   { at: F.attest, text: 'attested: block N secured', color: CONF },
   { at: F.reveal, text: 'payload revealed', color: BL },
@@ -2494,6 +2498,20 @@ const Timeline: React.FC<{ frame: number; alpha: number }> = ({ frame, alpha }) 
   );
 };
 
+// The Ethereum diamond as a wireframe: every facet edge drawn, nothing filled. Same geometry as the
+// standard 256x417 artwork, so it sits with the wire cube in the corner.
+const EthMark: React.FC<{ h: number }> = ({ h }) => (
+  <svg viewBox="-8 -8 272 433" height={h} width={(h * 272) / 433} style={{ display: 'block', overflow: 'visible' }}>
+    <g fill="none" stroke="#ffffff" strokeWidth={9} strokeLinejoin="round" strokeLinecap="round">
+      <polygon points="127.96,0 255.92,212.32 127.96,287.96 0,212.32" />
+      <polyline points="0,212.32 127.96,154.16 255.92,212.32" />
+      <line x1="127.96" y1="0" x2="127.96" y2="287.96" />
+      <polygon points="0,236.59 127.96,312.19 256,236.59 127.96,416.91" />
+      <line x1="127.96" y1="312.19" x2="127.96" y2="416.91" />
+    </g>
+  </svg>
+);
+
 // ---------------------------------------------------------------------------
 export const SL_Film: React.FC = () => {
   const frame = filmFrame(useCurrentFrame());
@@ -2589,7 +2607,7 @@ export const SL_Film: React.FC = () => {
         {counterLines[1]}
       </Label>
       <Label at={labels.counter} a={film.opsA} align="right" size={28} color={VA}>
-        block-end ops:
+        after the shielded ops:
       </Label>
       <Label at={[labels.counter[0], labels.counter[1] + 36]} a={film.opsA * 0.75} align="right" size={28} color={VA}>
         seal notes root, deposit root
@@ -2616,7 +2634,13 @@ export const SL_Film: React.FC = () => {
 
       <Timeline frame={frame} alpha={film.tlA} />
 
-      <DmarzMark right={44} top={28} scale={0.64} opacity={1 - film.endFade} cycleOffset={14.3} />
+      {/* the proposal's name, top centre, an Ethereum mark on each end, for the whole film. Drawn from frame 0: it is the cover */}
+      <div style={{ position: 'absolute', left: 0, right: 0, top: 38, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 16, opacity: 1 - film.endFade }}>
+        <EthMark h={40} />
+        <span style={{ fontFamily: DISPLAY, fontWeight: 900, fontSize: 34, color: '#ffffff', letterSpacing: '-0.01em', whiteSpace: 'nowrap' }}>Eth Shielded Lane</span>
+        <EthMark h={40} />
+      </div>
+      <DmarzMark right={26} bottom={10} scale={0.8} opacity={1 - film.endFade} cycleOffset={14.3} />
 
       {/* tail: fade to the end card */}
       <div style={{ position: 'absolute', inset: 0, background: VOID, opacity: film.endFade, pointerEvents: 'none' }} />

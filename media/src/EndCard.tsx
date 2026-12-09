@@ -5,10 +5,11 @@ import { MONO } from "./Fonts";
 import { REPO_QR, REPO_URL } from "./RepoQR";
 
 /**
- * The closing card: "made by" over the dmarz lockup, and a QR code that opens the repo.
+ * The closing card. The QR code and the repo link are the point, so they are big and centred.
+ * "made by" and the dmarz lockup sit bottom middle: the only place the name appears.
  * The QR sits on a light panel with a full quiet zone, dark on light, so any phone camera reads it.
  */
-const K = 2.6; // lockup scale
+const K = 1.5; // lockup scale
 const LOCK_W = 282 * K, LOCK_H = 100 * K;
 
 export const QR: React.FC<{ size: number }> = ({ size }) => {
@@ -26,18 +27,16 @@ export const QR: React.FC<{ size: number }> = ({ size }) => {
 
 export const EndCard: React.FC<{ a?: number; cycleOffset?: number }> = ({ a = 1, cycleOffset = 6.3 }) => (
   <AbsoluteFill style={{ opacity: a, transform: `translateY(${((1 - a) * 10).toFixed(2)}px)`, fontFamily: MONO, color: "#e8eaed" }}>
-    <div style={{ position: "absolute", left: 250, top: 330 }}>
-      <div style={{ fontSize: 30, letterSpacing: "0.34em", textTransform: "uppercase", color: "#9aa3b5", marginLeft: 8 }}>made by</div>
-      <div style={{ position: "relative", width: LOCK_W, height: LOCK_H, marginTop: 34 }}>
-        <DmarzMark right={0} bottom={0} scale={K} cycleOffset={cycleOffset} />
-      </div>
+    <div style={{ position: "absolute", left: 0, right: 0, top: 84, display: "flex", flexDirection: "column", alignItems: "center" }}>
+      <div style={{ fontSize: 26, letterSpacing: "0.22em", textTransform: "uppercase", color: "#f2b661", marginBottom: 26 }}>research + spec</div>
+      <QR size={560} />
+      <div style={{ fontSize: 40, fontWeight: 700, marginTop: 30, color: "#ffffff", whiteSpace: "nowrap" }}>{REPO_URL.replace("https://", "")}</div>
     </div>
-    <div style={{ position: "absolute", left: 1150, top: 300, width: 580, textAlign: "center" }}>
-      <div style={{ fontSize: 22, letterSpacing: "0.2em", textTransform: "uppercase", color: "#f2b661", marginBottom: 22 }}>research + spec</div>
-      <div style={{ display: "flex", justifyContent: "center" }}>
-        <QR size={340} />
+    <div style={{ position: "absolute", left: 0, right: 0, bottom: 44, display: "flex", alignItems: "center", justifyContent: "center", gap: 26 }}>
+      <div style={{ fontSize: 24, letterSpacing: "0.34em", textTransform: "uppercase", color: "#9aa3b5" }}>made by</div>
+      <div style={{ position: "relative", width: LOCK_W, height: LOCK_H }}>
+        <DmarzMark right={0} bottom={0} scale={K} cycleOffset={cycleOffset} wordmark />
       </div>
-      <div style={{ fontSize: 21, marginTop: 22, color: "#c9d2e6", whiteSpace: "nowrap" }}>{REPO_URL.replace("https://", "")}</div>
     </div>
   </AbsoluteFill>
 );

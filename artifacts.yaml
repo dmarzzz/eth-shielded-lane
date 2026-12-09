@@ -60,6 +60,10 @@ artifacts:
     type: film
     title: Explainer film (33.5 s)
     versions:
+      - v: 7
+        date: 2026-12-08
+        path: media/films/SL-Film-v7.mp4
+        note: slot timing as EIP-7805 publishes it (lists to t=9, view freeze at t=9), title Eth Shielded Lane, end card with the QR centred
       - v: 6
         date: 2026-09-19
         path: media/films/SL-Film-v6.mp4
